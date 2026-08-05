@@ -66,6 +66,16 @@ All output goes to `~/.claude-vm/run/<hash>/launch.log`. The user sees a spinner
 5. Cloud-init provisions: user account, SSH, dev tools, Node.js, Claude Code, virtiofs mounts
 6. Move provisioned image to final base image location
 
+### Guest authentication
+
+The guest account has no password (`lock_passwd: true`) and its sshd sets
+`PasswordAuthentication no`. The only way in is the keypair generated per
+install at `~/.claude-vm/keys/id_ed25519`, whose public half cloud-init writes
+to the account's `authorized_keys`. There is no console fallback to lose: every
+VM runs with `-display none` and `-serial file:`, so the guest console is
+write-only to `serial.log`. If the keypair is lost, the recovery path is
+`claude-vm rebase` (rebuilds the base, preserves per-project state).
+
 ## Rebase Flow
 
 `claude-vm rebase` rebuilds the base image from the latest cloud image while preserving per-VM state:

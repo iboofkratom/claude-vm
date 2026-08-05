@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The guest account no longer has a password, and its sshd sets `PasswordAuthentication no`. Provisioning shipped a hardcoded SHA-512 hash — the same one in every install — on an account with `NOPASSWD` sudo, the host's synced `gh`/Claude credentials, and a read-write virtiofs mount of the project. Its comment claimed the password was `claude`; it is not the hash of that string, so the plaintext was not knowable from the source. Nothing depended on it: `_build_ssh_cmd` and both rsync builders always pass `-i ~/.claude-vm/keys/id_ed25519`, guest `sudo` is `NOPASSWD`, and the "emergency console access" it was meant for does not exist — every VM runs `-display none` with `-serial file:`, so the guest console is write-only to a log. Takes effect on the next `claude-vm rebase` (or `build --force`); already-built base images keep the old settings.
+
 ## [0.1.2] - 2026-07-25
 
 ### Added

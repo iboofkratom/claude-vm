@@ -55,9 +55,11 @@ users:
   - name: $VM_USER
     shell: /bin/bash
     sudo: ALL=(ALL) NOPASSWD:ALL
-    lock_passwd: false
-    # Password: claude (for emergency console access)
-    passwd: \$6\$rounds=4096\$saltsalt\$ZKMEXv3MnQXpWLGfKsHrOjfFjCGPQY0fAXlxqYFwC.dqI6/dR7bEvFRNABpiRPfOJYCkLKOGnSq1EFqLm9ER1
+    # No password: the account is reachable only by the keypair below.
+    # A password would have bought nothing — every VM runs -display none
+    # with -serial file:, so the guest console is write-only to a log and
+    # there is nothing to log in *at*.
+    lock_passwd: true
     ssh_authorized_keys:
       - $pub_key
 
@@ -67,7 +69,7 @@ write_files:
   - path: /etc/ssh/sshd_config.d/claude-vm.conf
     content: |
       PermitRootLogin no
-      PasswordAuthentication yes
+      PasswordAuthentication no
       PubkeyAuthentication yes
       UseDNS no
       GSSAPIAuthentication no
