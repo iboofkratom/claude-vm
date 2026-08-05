@@ -125,7 +125,7 @@ test_show_uses_base_port_when_stopped() {
     local output
     output="$(cmd_show "$TEST_DIR/myproject" 2>/dev/null)"
 
-    if echo "$output" | grep -q "hostfwd=tcp::${SSH_PORT_BASE}-:22"; then
+    if echo "$output" | grep -q "hostfwd=tcp:127.0.0.1:${SSH_PORT_BASE}-:22"; then
         pass "uses SSH_PORT_BASE when VM is stopped"
     else
         fail "base port when stopped" "hostfwd with port $SSH_PORT_BASE not found"
@@ -140,7 +140,7 @@ test_show_uses_running_port_when_active() {
     local output
     output="$(cmd_show "$TEST_DIR/myproject" 2>/dev/null)"
 
-    if echo "$output" | grep -q "hostfwd=tcp::10055-:22"; then
+    if echo "$output" | grep -q "hostfwd=tcp:127.0.0.1:10055-:22"; then
         pass "uses actual SSH port when VM is running"
     else
         fail "running port" "hostfwd with port 10055 not found"
@@ -158,10 +158,10 @@ test_show_includes_forward_ports() {
     output="$(cmd_show "$project_dir" 2>/dev/null)"
 
     local ok=true
-    if ! echo "$output" | grep -q "hostfwd=tcp::8080-:8080"; then
+    if ! echo "$output" | grep -q "hostfwd=tcp:127.0.0.1:8080-:8080"; then
         fail "forward port 8080" "not found in output"; ok=false
     fi
-    if ! echo "$output" | grep -q "hostfwd=tcp::3000-:3000"; then
+    if ! echo "$output" | grep -q "hostfwd=tcp:127.0.0.1:3000-:3000"; then
         fail "forward port 3000:3000" "not found in output"; ok=false
     fi
     if $ok; then

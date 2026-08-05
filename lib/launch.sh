@@ -10,6 +10,13 @@ source "$SCRIPT_DIR/virtiofs.sh"
 source "$SCRIPT_DIR/shutdown.sh"
 source "$SCRIPT_DIR/ui.sh"
 
+# Host address every QEMU hostfwd rule binds to. QEMU defaults an empty
+# hostaddr (`hostfwd=tcp::PORT-:22`) to 0.0.0.0, which puts the guest's SSH
+# port — and every forwarded port — on all interfaces. The guest has
+# passwordless sudo, the host's gh/Claude credentials, and a read-write
+# virtiofs mount of the project, so those ports are loopback-only.
+HOSTFWD_BIND_ADDR="127.0.0.1"
+
 # Build SSH command array for connecting to VM
 # Args: $1 = SSH port
 # Sets: _ssh_cmd array (caller uses it)
@@ -189,7 +196,7 @@ is_vm_running() {
 _build_hostfwd_args() {
     local ssh_port="$1"
     local forward_ports="${2:-}"
-    local result="hostfwd=tcp::${ssh_port}-:22"
+    local result="hostfwd=tcp:${HOSTFWD_BIND_ADDR}:${ssh_port}-:22"
 
     [[ -z "$forward_ports" ]] && { echo "$result"; return 0; }
 
@@ -206,18 +213,18 @@ _build_hostfwd_args() {
             local hs="${BASH_REMATCH[1]}" he="${BASH_REMATCH[2]}" gs="${BASH_REMATCH[3]}"
             local i
             for (( i = 0; i <= he - hs; i++ )); do
-                result+=",hostfwd=tcp::$(( hs + i ))-:$(( gs + i ))"
+                result+=",hostfwd=tcp:${HOSTFWD_BIND_ADDR}:$(( hs + i ))-:$(( gs + i ))"
             done
         elif [[ "$spec" =~ ^([0-9]+)-([0-9]+)$ ]]; then
             local rs="${BASH_REMATCH[1]}" re="${BASH_REMATCH[2]}"
             local p
             for (( p = rs; p <= re; p++ )); do
-                result+=",hostfwd=tcp::${p}-:${p}"
+                result+=",hostfwd=tcp:${HOSTFWD_BIND_ADDR}:${p}-:${p}"
             done
         elif [[ "$spec" =~ ^([0-9]+):([0-9]+)$ ]]; then
-            result+=",hostfwd=tcp::${BASH_REMATCH[1]}-:${BASH_REMATCH[2]}"
+            result+=",hostfwd=tcp:${HOSTFWD_BIND_ADDR}:${BASH_REMATCH[1]}-:${BASH_REMATCH[2]}"
         elif [[ "$spec" =~ ^([0-9]+)$ ]]; then
-            result+=",hostfwd=tcp::${BASH_REMATCH[1]}-:${BASH_REMATCH[1]}"
+            result+=",hostfwd=tcp:${HOSTFWD_BIND_ADDR}:${BASH_REMATCH[1]}-:${BASH_REMATCH[1]}"
         fi
     done
 

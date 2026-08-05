@@ -355,6 +355,12 @@ Forward additional ports from the VM to the host using `FORWARD_PORTS`. SSH (por
 
 Port forwards are **per-project** — each project directory can have its own set of forwarded ports. This prevents collisions when running multiple VMs simultaneously.
 
+All forwards — SSH included — bind to `127.0.0.1` only, so they are reachable from the host but not from the rest of the network. A guest with passwordless sudo, your synced `gh`/Claude credentials, and a read-write mount of the project is not something to publish on a LAN. To reach a guest service from another machine, tunnel it over SSH rather than widening the bind address:
+
+```bash
+ssh -L 8080:localhost:8080 your-host
+```
+
 ### Port Spec Formats
 
 | Format | Example | Description |

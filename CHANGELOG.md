@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- QEMU port forwards bind to `127.0.0.1` instead of every interface. `hostfwd=tcp::PORT-:22` leaves the host address empty, which QEMU resolves to `0.0.0.0`, so the guest's SSH port and every `FORWARD_PORTS` entry were reachable from the whole network. The guest runs with passwordless sudo, the host's synced `gh`/Claude credentials, and a read-write virtiofs mount of the project, and its sshd accepts password authentication — so those ports are now loopback-only. Applies to launch and to the headless VMs `rebase` boots for state extraction.
+
 ## [0.1.2] - 2026-07-25
 
 ### Added

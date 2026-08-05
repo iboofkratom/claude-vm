@@ -332,7 +332,7 @@ test_hostfwd_ssh_only() {
     local result
     result="$(_build_hostfwd_args 10022 "")"
 
-    if [[ "$result" == "hostfwd=tcp::10022-:22" ]]; then
+    if [[ "$result" == "hostfwd=tcp:127.0.0.1:10022-:22" ]]; then
         pass "SSH-only hostfwd"
     else
         fail "SSH-only hostfwd" "got '$result'"
@@ -344,7 +344,7 @@ test_hostfwd_single_port() {
     _init_config "hfwd-single"
     local result
     result="$(_build_hostfwd_args 10022 "8080")"
-    local expected="hostfwd=tcp::10022-:22,hostfwd=tcp::8080-:8080"
+    local expected="hostfwd=tcp:127.0.0.1:10022-:22,hostfwd=tcp:127.0.0.1:8080-:8080"
 
     if [[ "$result" == "$expected" ]]; then
         pass "hostfwd with single port"
@@ -358,7 +358,7 @@ test_hostfwd_host_guest_pair() {
     _init_config "hfwd-pair"
     local result
     result="$(_build_hostfwd_args 10022 "3000:8080")"
-    local expected="hostfwd=tcp::10022-:22,hostfwd=tcp::3000-:8080"
+    local expected="hostfwd=tcp:127.0.0.1:10022-:22,hostfwd=tcp:127.0.0.1:3000-:8080"
 
     if [[ "$result" == "$expected" ]]; then
         pass "hostfwd with host:guest pair"
@@ -372,7 +372,7 @@ test_hostfwd_simple_range() {
     _init_config "hfwd-range"
     local result
     result="$(_build_hostfwd_args 10022 "9000-9002")"
-    local expected="hostfwd=tcp::10022-:22,hostfwd=tcp::9000-:9000,hostfwd=tcp::9001-:9001,hostfwd=tcp::9002-:9002"
+    local expected="hostfwd=tcp:127.0.0.1:10022-:22,hostfwd=tcp:127.0.0.1:9000-:9000,hostfwd=tcp:127.0.0.1:9001-:9001,hostfwd=tcp:127.0.0.1:9002-:9002"
 
     if [[ "$result" == "$expected" ]]; then
         pass "hostfwd with simple range"
@@ -386,7 +386,7 @@ test_hostfwd_mapped_range() {
     _init_config "hfwd-mapped"
     local result
     result="$(_build_hostfwd_args 10022 "5000-5002:6000-6002")"
-    local expected="hostfwd=tcp::10022-:22,hostfwd=tcp::5000-:6000,hostfwd=tcp::5001-:6001,hostfwd=tcp::5002-:6002"
+    local expected="hostfwd=tcp:127.0.0.1:10022-:22,hostfwd=tcp:127.0.0.1:5000-:6000,hostfwd=tcp:127.0.0.1:5001-:6001,hostfwd=tcp:127.0.0.1:5002-:6002"
 
     if [[ "$result" == "$expected" ]]; then
         pass "hostfwd with mapped range"
@@ -400,12 +400,33 @@ test_hostfwd_multiple_specs() {
     _init_config "hfwd-multi"
     local result
     result="$(_build_hostfwd_args 10022 "8080,3000:3000,9000-9001")"
-    local expected="hostfwd=tcp::10022-:22,hostfwd=tcp::8080-:8080,hostfwd=tcp::3000-:3000,hostfwd=tcp::9000-:9000,hostfwd=tcp::9001-:9001"
+    local expected="hostfwd=tcp:127.0.0.1:10022-:22,hostfwd=tcp:127.0.0.1:8080-:8080,hostfwd=tcp:127.0.0.1:3000-:3000,hostfwd=tcp:127.0.0.1:9000-:9000,hostfwd=tcp:127.0.0.1:9001-:9001"
 
     if [[ "$result" == "$expected" ]]; then
         pass "hostfwd with multiple mixed specs"
     else
         fail "hostfwd multi specs" "expected '$expected', got '$result'"
+    fi
+    _reset_env
+}
+
+# Every rule must carry an explicit host address. QEMU treats an empty
+# hostaddr (`tcp::PORT-:22`) as 0.0.0.0, which exposes the guest's SSH port
+# and every forwarded port to the whole network.
+test_hostfwd_binds_loopback_only() {
+    _init_config "hfwd-bind"
+    local result loopback_rules
+    result="$(_build_hostfwd_args 10022 "8080,3000:3000,9000-9001")"
+    # grep -o prints one match per line. `|| true` keeps the no-match case
+    # (count 0) from tripping set -e through pipefail before we can report it.
+    loopback_rules="$(grep -o 'hostfwd=tcp:127\.0\.0\.1:' <<< "$result" | wc -l || true)"
+
+    if [[ "$result" == *"tcp::"* ]]; then
+        fail "hostfwd binds loopback only" "found a wildcard-bound rule in '$result'"
+    elif (( loopback_rules == 5 )); then
+        pass "hostfwd binds loopback only"
+    else
+        fail "hostfwd binds loopback only" "expected 5 loopback rules, got $loopback_rules in '$result'"
     fi
     _reset_env
 }
@@ -450,6 +471,7 @@ run_test test_hostfwd_host_guest_pair
 run_test test_hostfwd_simple_range
 run_test test_hostfwd_mapped_range
 run_test test_hostfwd_multiple_specs
+run_test test_hostfwd_binds_loopback_only
 
 echo ""
 echo "Results: ${TESTS_PASSED} passed, ${TESTS_FAILED} failed, ${TESTS_RUN} total"

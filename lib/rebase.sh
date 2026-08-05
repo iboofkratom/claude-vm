@@ -152,7 +152,7 @@ _extraction_qemu_args() {
         -smp "$VM_CPUS"
         -m 2G
         -drive "file=$snap_path,format=qcow2,if=virtio,cache=writeback,discard=unmap,detect-zeroes=unmap"
-        -netdev "user,id=net0,hostfwd=tcp::${ssh_port}-:22"
+        -netdev "user,id=net0,hostfwd=tcp:${HOSTFWD_BIND_ADDR}:${ssh_port}-:22"
         -device "virtio-net-pci,netdev=net0"
         -display none
         -serial "file:$run_dir/serial.log"
